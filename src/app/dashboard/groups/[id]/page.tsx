@@ -363,29 +363,27 @@ export default function GroupDetailPage() {
 
                 <TabsContent value="loans" className="mt-6">
                     <div className="grid gap-6 lg:grid-cols-2">
-                        {!isCurrentUserAdmin && (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="font-headline flex items-center gap-2"><HandCoins/> Request a Loan</CardTitle>
-                                    <CardDescription>Need funds? Request a loan from the group.</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <form onSubmit={handleRequestLoan} className="space-y-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="loan-amount">Amount (₹)</Label>
-                                            <Input id="loan-amount" type="number" placeholder="e.g., 5000" value={loanAmount} onChange={e => setLoanAmount(e.target.value)} required />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="loan-reason">Reason</Label>
-                                            <Textarea id="loan-reason" placeholder="e.g., For school fees" value={loanReason} onChange={e => setLoanReason(e.target.value)} required />
-                                        </div>
-                                        <Button type="submit" className="w-full">Submit Request</Button>
-                                    </form>
-                                </CardContent>
-                            </Card>
-                        )}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="font-headline flex items-center gap-2"><HandCoins/> Request a Loan</CardTitle>
+                                <CardDescription>Need funds? Request a loan from the group.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form onSubmit={handleRequestLoan} className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="loan-amount">Amount (₹)</Label>
+                                        <Input id="loan-amount" type="number" placeholder="e.g., 5000" value={loanAmount} onChange={e => setLoanAmount(e.target.value)} required />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="loan-reason">Reason</Label>
+                                        <Textarea id="loan-reason" placeholder="e.g., For school fees" value={loanReason} onChange={e => setLoanReason(e.target.value)} required />
+                                    </div>
+                                    <Button type="submit" className="w-full">Submit Request</Button>
+                                </form>
+                            </CardContent>
+                        </Card>
 
-                        <Card className={isCurrentUserAdmin ? 'lg:col-span-2' : ''}>
+                        <Card>
                             <CardHeader>
                                 <CardTitle className="font-headline">Loan Requests</CardTitle>
                                 <CardDescription>{isCurrentUserAdmin ? "Review and approve/reject member loan requests." : "Track the status of your loan requests."}</CardDescription>
@@ -396,7 +394,7 @@ export default function GroupDetailPage() {
                                         <TableRow>
                                             <TableHead>Member</TableHead>
                                             <TableHead>Amount</TableHead>
-                                            <TableHead className="hidden md:table-cell">Reason</TableHead>
+                                            <TableHead>Reason</TableHead>
                                             <TableHead>Status</TableHead>
                                             {isCurrentUserAdmin && <TableHead className="text-right">Actions</TableHead>}
                                         </TableRow>
@@ -406,7 +404,7 @@ export default function GroupDetailPage() {
                                             <TableRow key={req.id}>
                                                 <TableCell className="font-medium">{req.memberName}</TableCell>
                                                 <TableCell>₹{req.amount.toFixed(2)}</TableCell>
-                                                <TableCell className="hidden md:table-cell max-w-xs truncate">{req.reason}</TableCell>
+                                                <TableCell className="max-w-xs truncate">{req.reason}</TableCell>
                                                 <TableCell>
                                                     <Badge variant={req.status === 'pending' ? 'secondary' : req.status === 'approved' ? 'default' : 'destructive'}>{req.status}</Badge>
                                                 </TableCell>
