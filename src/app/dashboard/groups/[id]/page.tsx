@@ -14,10 +14,13 @@ import { currentUser, groups as allGroups, users } from "@/lib/data";
 import { ArrowLeft, Crown, HandCoins, PiggyBank, Send, UserPlus, Users, Bot } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { GroupPendingLoans } from "./pending-loans";
+
+const GROUP_INTEREST_RATE = 1.5; // 1.5% per month
 
 export default function GroupDetailPage() {
     const params = useParams();
@@ -31,6 +34,50 @@ export default function GroupDetailPage() {
     const [newMessage, setNewMessage] = useState('');
     const [loanAmount, setLoanAmount] = useState('');
     const [loanReason, setLoanReason] = useState('');
+
+    const isCurrentUserAdmin = group?.adminIds.includes(currentUser.id);
+
+    const pendingLoans = useMemo(() => {
+        if (!group) return [];
+        return group.loanRequests
+            .filter(req => req.status === 'paid') // 'paid' means loan is disbursed and is now pending repayment
+            .map(loan => {
+                const payoutTransaction = group.transactions.find(
+                    tx => tx.description === `Loan Payout to ${loan.memberName}` && tx.amount.includes(String(loan.amount))
+                );
+
+                const loanStartDate = payoutTransaction ? new Date(payoutTransaction.date) : new Date();
+                
+                const repayDate = new Date(loanStartDate);
+                repayDate.setMonth(repayDate.getMonth() + 1);
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                repayDate.setHours(0, 0, 0, 0);
+
+                const daysLeft = Math.ceil((repayDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+                let status: 'Pending' | 'Paid' | 'Overdue' = 'Pending';
+                if (daysLeft < 0) {
+                    status = 'Overdue';
+                }
+
+                const loanAmount = loan.amount;
+                const interestAmount = loanAmount * (GROUP_INTEREST_RATE / 100);
+                const totalPayable = loanAmount + interestAmount;
+
+                return {
+                    ...loan,
+                    loanAmount,
+                    interestAmount,
+                    totalPayable,
+                    loanStartDate: loanStartDate.toISOString().split('T')[0],
+                    repayDate: repayDate.toISOString().split('T')[0],
+                    status,
+                    daysLeft: daysLeft > 0 ? daysLeft : 0,
+                };
+            });
+    }, [group]);
 
     if (!group) {
         return (
@@ -47,7 +94,6 @@ export default function GroupDetailPage() {
     }
     
     const admins = users.filter(u => group.adminIds.includes(u.id));
-    const isCurrentUserAdmin = group.adminIds.includes(currentUser.id);
 
     const handleAddInterest = (e: React.FormEvent) => {
         e.preventDefault();
@@ -164,6 +210,11 @@ export default function GroupDetailPage() {
         if (!request || request.status !== 'approved') return;
 
         const currentBalance = parseFloat(group.balance.replace(/[^0-9.-]+/g, ""));
+        if (request.amount > currentBalance) {
+            toast({ title: "Insufficient Funds", description: "The group does not have enough balance to pay out this loan.", variant: "destructive" });
+            return;
+        }
+
         const newBalance = currentBalance - request.amount;
         const formattedAmount = request.amount.toLocaleString('en-IN', {maximumFractionDigits: 2});
 
@@ -196,6 +247,51 @@ export default function GroupDetailPage() {
         toast({ title: "Loan Paid", description: `Loan of ₹${formattedAmount} has been paid to ${request.memberName}.` });
     };
 
+    const handleSendLoanReminder = (memberName: string) => {
+        toast({
+            title: "Reminder Sent",
+            description: `A loan recovery reminder has been sent to ${memberName}.`,
+        });
+    };
+
+    const handleMarkLoanAsPaid = (loanId: string) => {
+        const loan = pendingLoans.find(l => l.id === loanId);
+        if (!group || !loan) return;
+
+        const currentBalance = parseFloat(group.balance.replace(/[^0-9.-]+/g, ""));
+        const newBalance = currentBalance + loan.totalPayable;
+        const formattedAmount = loan.totalPayable.toLocaleString('en-IN', {maximumFractionDigits: 2});
+
+        const newTransaction = {
+            id: `gtx${group.transactions.length + 100}`,
+            date: new Date().toISOString().split('T')[0],
+            description: `Loan Repayment from ${loan.memberName}`,
+            type: 'deposit' as const,
+            amount: `+₹${formattedAmount}`
+        };
+
+        const newSystemMessage = {
+            id: `msg${Date.now()}`,
+            senderId: 'system',
+            senderName: 'System',
+            text: `${loan.memberName} has repaid their loan of ₹${formattedAmount}.`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+
+        const updatedGroup = {
+            ...group,
+            balance: `₹${newBalance.toLocaleString('en-IN', {maximumFractionDigits: 2})}`,
+            // We change the status to 'repaid' to remove it from the pending loans list.
+            loanRequests: group.loanRequests.map(r => r.id === loanId ? { ...r, status: 'repaid' as any } : r),
+            transactions: [newTransaction, ...group.transactions],
+            messages: [...group.messages, newSystemMessage]
+        };
+
+        setGroup(updatedGroup);
+
+        toast({ title: "Loan Repaid", description: `${loan.memberName} has successfully repaid the loan.` });
+    };
+
     return (
         <div className="flex flex-col gap-8">
             <div>
@@ -213,7 +309,7 @@ export default function GroupDetailPage() {
                 <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="overview">Overview</TabsTrigger>
                     <TabsTrigger value="chat">Group Chat</TabsTrigger>
-                    <TabsTrigger value="loans">Loan Requests</TabsTrigger>
+                    <TabsTrigger value="loans">Loan Requests & Repayments</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="overview" className="mt-6">
@@ -449,7 +545,7 @@ export default function GroupDetailPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {(isCurrentUserAdmin ? group.loanRequests : group.loanRequests.filter(r => r.memberId === currentUser.id)).map(req => (
+                                        {(isCurrentUserAdmin ? group.loanRequests.filter(r => r.status !== 'repaid') : group.loanRequests.filter(r => r.memberId === currentUser.id && r.status !== 'repaid')).map(req => (
                                             <TableRow key={req.id}>
                                                 <TableCell className="font-medium">{req.memberName}</TableCell>
                                                 <TableCell>₹{req.amount.toFixed(2)}</TableCell>
@@ -488,6 +584,15 @@ export default function GroupDetailPage() {
                                 </Table>
                             </CardContent>
                         </Card>
+                    </div>
+                    <div className="mt-6">
+                         <GroupPendingLoans 
+                            loans={pendingLoans}
+                            isAdmin={isCurrentUserAdmin}
+                            onRemind={handleSendLoanReminder}
+                            onMarkAsPaid={handleMarkLoanAsPaid}
+                            interestRate={GROUP_INTEREST_RATE}
+                        />
                     </div>
                 </TabsContent>
             </Tabs>
