@@ -15,6 +15,7 @@ import { ArrowLeft, Crown, PiggyBank, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export default function GroupDetailPage() {
     const params = useParams();
@@ -24,6 +25,7 @@ export default function GroupDetailPage() {
     const [group, setGroup] = useState(() => allGroups.find(g => g.id === groupId));
 
     const [interestRate, setInterestRate] = useState('');
+    const [newAdminCandidate, setNewAdminCandidate] = useState<(typeof users)[0] | null>(null);
 
     if (!group) {
         return (
@@ -71,6 +73,20 @@ export default function GroupDetailPage() {
         setGroup(updatedGroup);
 
         setInterestRate('');
+    };
+
+    const handleMakeAdmin = () => {
+        if (!newAdminCandidate || !group) return;
+
+        // In a real app, this would be a backend call
+        setGroup({ ...group, adminId: newAdminCandidate.id });
+
+        toast({
+            title: "Success",
+            description: `${newAdminCandidate.name} is now the admin of ${group.name}.`
+        });
+
+        setNewAdminCandidate(null); // Close the dialog
     };
 
     return (
@@ -205,24 +221,45 @@ export default function GroupDetailPage() {
                                             <p className="text-xs text-muted-foreground">{member.email}</p>
                                         </div>
                                     </div>
-                                    {member.id === group.adminId && (
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger>
-                                                    <Crown className="h-5 w-5 text-amber-500" />
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>Group Admin</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    )}
+                                    <div className="flex items-center">
+                                        {member.id === group.adminId ? (
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger>
+                                                        <Crown className="h-5 w-5 text-amber-500" />
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Group Admin</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        ) : isCurrentUserAdmin ? (
+                                            <Button variant="outline" size="sm" onClick={() => setNewAdminCandidate(member)}>
+                                                Make Admin
+                                            </Button>
+                                        ) : null}
+                                    </div>
                                 </div>
                             ))}
                         </CardContent>
                     </Card>
                 </div>
             </div>
+            <AlertDialog open={!!newAdminCandidate} onOpenChange={(open) => !open && setNewAdminCandidate(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Change Group Admin?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to make <span className="font-semibold">{newAdminCandidate?.name}</span> the new admin?
+                            You will lose your admin privileges for this group. This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleMakeAdmin}>Confirm</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
