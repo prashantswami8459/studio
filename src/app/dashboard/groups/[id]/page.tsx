@@ -132,18 +132,8 @@ export default function GroupDetailPage() {
         const request = group.loanRequests.find(r => r.id === requestId);
         if (!request) return;
 
-        let newTransactions = [...group.transactions];
         if (action === 'approved') {
-            const newTransaction = {
-                id: `gtx${group.transactions.length + 100}`,
-                date: new Date().toISOString().split('T')[0],
-                description: `Loan to ${request.memberName}`,
-                type: 'withdrawal' as const,
-                amount: `-₹${request.amount.toFixed(2)}`
-            };
-            newTransactions = [newTransaction, ...newTransactions];
-            
-            toast({ title: "Loan Approved", description: `Loan of ₹${request.amount} for ${request.memberName} has been approved and recorded.` });
+            toast({ title: "Loan Approved", description: `Loan request from ${request.memberName} has been approved. You can now proceed to pay.` });
         } else {
              toast({ title: "Loan Rejected", description: `Loan request from ${request.memberName} has been rejected.` });
         }
@@ -151,8 +141,32 @@ export default function GroupDetailPage() {
         setGroup({
             ...group,
             loanRequests: group.loanRequests.map(r => r.id === requestId ? { ...r, status: action } : r),
-            transactions: newTransactions
         });
+    };
+
+    const handlePayLoan = (requestId: string) => {
+        if (!group) return;
+
+        const request = group.loanRequests.find(r => r.id === requestId);
+        if (!request || request.status !== 'approved') return;
+
+        const newTransaction = {
+            id: `gtx${group.transactions.length + 100}`,
+            date: new Date().toISOString().split('T')[0],
+            description: `Loan Payout to ${request.memberName}`,
+            type: 'withdrawal' as const,
+            amount: `-₹${request.amount.toFixed(2)}`
+        };
+
+        const updatedGroup = {
+            ...group,
+            loanRequests: group.loanRequests.map(r => r.id === requestId ? { ...r, status: 'paid' as const } : r),
+            transactions: [newTransaction, ...group.transactions]
+        };
+
+        setGroup(updatedGroup);
+
+        toast({ title: "Loan Paid", description: `Loan of ₹${request.amount} has been paid to ${request.memberName}.` });
     };
 
     return (
@@ -406,12 +420,24 @@ export default function GroupDetailPage() {
                                                 <TableCell>₹{req.amount.toFixed(2)}</TableCell>
                                                 <TableCell className="max-w-xs truncate">{req.reason}</TableCell>
                                                 <TableCell>
-                                                    <Badge variant={req.status === 'pending' ? 'secondary' : req.status === 'approved' ? 'default' : 'destructive'}>{req.status}</Badge>
+                                                    <Badge variant={
+                                                        req.status === 'pending' ? 'secondary' : 
+                                                        req.status === 'approved' ? 'default' :
+                                                        req.status === 'paid' ? 'outline' :
+                                                        'destructive'
+                                                    }>{req.status}</Badge>
                                                 </TableCell>
-                                                {isCurrentUserAdmin && req.status === 'pending' && (
-                                                    <TableCell className="text-right space-x-2">
-                                                        <Button size="sm" onClick={() => handleLoanRequestAction(req.id, 'approved')}>Approve</Button>
-                                                        <Button size="sm" variant="destructive" onClick={() => handleLoanRequestAction(req.id, 'rejected')}>Reject</Button>
+                                                {isCurrentUserAdmin && (
+                                                     <TableCell className="text-right space-x-2">
+                                                        {req.status === 'pending' && (
+                                                            <>
+                                                                <Button size="sm" onClick={() => handleLoanRequestAction(req.id, 'approved')}>Approve</Button>
+                                                                <Button size="sm" variant="destructive" onClick={() => handleLoanRequestAction(req.id, 'rejected')}>Reject</Button>
+                                                            </>
+                                                        )}
+                                                        {req.status === 'approved' && (
+                                                            <Button size="sm" onClick={() => handlePayLoan(req.id)}>Pay</Button>
+                                                        )}
                                                     </TableCell>
                                                 )}
                                             </TableRow>

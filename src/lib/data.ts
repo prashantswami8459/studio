@@ -109,7 +109,7 @@ export const groups: {
     memberName: string;
     amount: number;
     reason: string;
-    status: 'pending' | 'approved' | 'rejected';
+    status: 'pending' | 'approved' | 'rejected' | 'paid';
   }[];
 }[] = [
     {
