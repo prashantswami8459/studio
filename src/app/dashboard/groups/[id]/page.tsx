@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { currentUser, groups as allGroups, users } from "@/lib/data";
-import { ArrowLeft, Crown, HandCoins, PiggyBank, Send, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Crown, HandCoins, PiggyBank, Send, UserPlus, Users, Bot } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -67,10 +67,19 @@ export default function GroupDetailPage() {
             type: 'interest' as const,
             amount: `+₹${(parseFloat(group.balance.replace(/[^0-9.-]+/g,"")) * (rate/100)).toFixed(2)}`
         };
+        
+        const newSystemMessage = {
+            id: `msg${Date.now()}`,
+            senderId: 'system',
+            senderName: 'System',
+            text: `${rate}% interest has been applied to all members.`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
 
         const updatedGroup = { 
             ...group, 
-            transactions: [newTransaction, ...group.transactions]
+            transactions: [newTransaction, ...group.transactions],
+            messages: [...group.messages, newSystemMessage]
         };
         setGroup(updatedGroup);
         setInterestRate('');
@@ -158,10 +167,19 @@ export default function GroupDetailPage() {
             amount: `-₹${request.amount.toFixed(2)}`
         };
 
+        const newSystemMessage = {
+            id: `msg${Date.now()}`,
+            senderId: 'system',
+            senderName: 'System',
+            text: `A loan of ₹${request.amount.toFixed(2)} has been paid to ${request.memberName}.`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+
         const updatedGroup = {
             ...group,
             loanRequests: group.loanRequests.map(r => r.id === requestId ? { ...r, status: 'paid' as const } : r),
-            transactions: [newTransaction, ...group.transactions]
+            transactions: [newTransaction, ...group.transactions],
+            messages: [...group.messages, newSystemMessage]
         };
 
         setGroup(updatedGroup);
@@ -346,9 +364,17 @@ export default function GroupDetailPage() {
                                 {group.messages.map(msg => (
                                     <div key={msg.id} className={`flex items-end gap-2 ${msg.senderId === currentUser.id ? 'justify-end' : ''}`}>
                                         {msg.senderId !== currentUser.id && (
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarImage src={users.find(u => u.id === msg.senderId)?.avatar} />
-                                                <AvatarFallback>{msg.senderName.charAt(0)}</AvatarFallback>
+                                             <Avatar className="h-8 w-8">
+                                                {msg.senderId === 'system' ? (
+                                                    <AvatarFallback className="bg-secondary">
+                                                        <Bot className="h-4 w-4" />
+                                                    </AvatarFallback>
+                                                ) : (
+                                                    <>
+                                                        <AvatarImage src={users.find(u => u.id === msg.senderId)?.avatar} />
+                                                        <AvatarFallback>{msg.senderName.charAt(0)}</AvatarFallback>
+                                                    </>
+                                                )}
                                             </Avatar>
                                         )}
                                         <div className={`rounded-lg p-3 max-w-xs ${msg.senderId === currentUser.id ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
