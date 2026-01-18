@@ -96,6 +96,21 @@ export const groups: {
     type: 'deposit' | 'withdrawal' | 'interest';
     amount: string;
   }[];
+  messages: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    text: string;
+    timestamp: string;
+  }[];
+  loanRequests: {
+    id: string;
+    memberId: string;
+    memberName: string;
+    amount: number;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected';
+  }[];
 }[] = [
     {
         id: 'grp1',
@@ -112,6 +127,15 @@ export const groups: {
             { id: 'gtx1', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹3,000' },
             { id: 'gtx2', date: '2024-07-15', description: 'Loan to M. Chen', type: 'withdrawal', amount: '-₹5,000' },
             { id: 'gtx3', date: '2024-06-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹3,000' },
+        ],
+        messages: [
+            { id: 'msg1', senderId: 'user1', senderName: 'Alex Minh', text: 'Hey everyone, reminder about the meeting tomorrow!', timestamp: '10:30 AM' },
+            { id: 'msg2', senderId: 'user2', senderName: 'Sarah Lee', text: 'Thanks for the reminder, Alex!', timestamp: '10:31 AM' },
+            { id: 'msg3', senderId: 'user1', senderName: 'Alex Minh', text: 'And please prepare your suggestions for the next investment.', timestamp: '10:32 AM' },
+        ],
+        loanRequests: [
+            { id: 'lr1', memberId: 'user2', memberName: 'Sarah Lee', amount: 2000, reason: 'Emergency medical bill', status: 'pending' },
+            { id: 'lr2', memberId: 'user3', memberName: 'Michael Chen', amount: 3500, reason: 'For home repairs', status: 'approved' },
         ]
     },
     {
@@ -127,12 +151,14 @@ export const groups: {
         transactions: [
              { id: 'gtx4', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹2,000' },
              { id: 'gtx5', date: '2024-06-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹2,000' },
-        ]
+        ],
+        messages: [],
+        loanRequests: []
     },
     {
         id: 'grp3',
         name: 'WINTER-50',
-        adminIds: ['user1'],
+        adminIds: ['user1', 'user2'],
         members: [
             users[0],
             users[1],
@@ -146,6 +172,10 @@ export const groups: {
         deposit: '₹1,500',
         transactions: [
              { id: 'gtx6', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹10,500' },
+        ],
+        messages: [],
+        loanRequests: [
+             { id: 'lr3', memberId: 'user5', memberName: 'David Kim', amount: 10000, reason: 'Business investment', status: 'rejected' },
         ]
     }
 ];
