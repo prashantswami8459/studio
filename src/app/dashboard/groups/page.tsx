@@ -24,7 +24,7 @@ export default function GroupsPage() {
         const newGroup = {
             id: `grp${groups.length + 1}`,
             name: groupName,
-            adminId: currentUser.id,
+            adminIds: [currentUser.id],
             members: [currentUser],
             balance: '₹0',
             deposit: `₹${deposit}`,
@@ -105,7 +105,7 @@ export default function GroupsPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Group Name</TableHead>
-                                <TableHead>Admin</TableHead>
+                                <TableHead>Admins</TableHead>
                                 <TableHead>Members</TableHead>
                                 <TableHead>Fixed Monthly Deposit</TableHead>
                                 <TableHead className="text-right">Group Balance</TableHead>
@@ -116,11 +116,11 @@ export default function GroupsPage() {
                         </TableHeader>
                         <TableBody>
                             {groups.map((group) => {
-                                const admin = users.find(u => u.id === group.adminId);
+                                const admins = group.adminIds.map(id => users.find(u => u.id === id)?.name).filter(Boolean);
                                 return (
                                 <TableRow key={group.id}>
                                     <TableCell className="font-medium">{group.name}</TableCell>
-                                    <TableCell>{admin?.name}</TableCell>
+                                    <TableCell>{admins.join(', ')}</TableCell>
                                     <TableCell>{group.members.length}</TableCell>
                                     <TableCell>₹{group.deposit}</TableCell>
                                     <TableCell className="text-right font-headline">{group.balance}</TableCell>

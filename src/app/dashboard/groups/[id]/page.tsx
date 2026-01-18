@@ -41,8 +41,8 @@ export default function GroupDetailPage() {
         );
     }
     
-    const admin = users.find(u => u.id === group.adminId);
-    const isCurrentUserAdmin = currentUser.id === group.adminId;
+    const admins = users.filter(u => group.adminIds.includes(u.id));
+    const isCurrentUserAdmin = group.adminIds.includes(currentUser.id);
 
     const handleAddInterest = (e: React.FormEvent) => {
         e.preventDefault();
@@ -79,11 +79,11 @@ export default function GroupDetailPage() {
         if (!newAdminCandidate || !group) return;
 
         // In a real app, this would be a backend call
-        setGroup({ ...group, adminId: newAdminCandidate.id });
+        setGroup({ ...group, adminIds: [...group.adminIds, newAdminCandidate.id] });
 
         toast({
             title: "Success",
-            description: `${newAdminCandidate.name} is now the admin of ${group.name}.`
+            description: `${newAdminCandidate.name} is now an admin of ${group.name}.`
         });
 
         setNewAdminCandidate(null); // Close the dialog
@@ -180,8 +180,8 @@ export default function GroupDetailPage() {
                                 <span className="font-medium">{group.deposit}/member</span>
                             </div>
                               <div className="flex justify-between">
-                                <span className="text-muted-foreground">Admin:</span>
-                                <span className="font-medium">{admin?.name}</span>
+                                <span className="text-muted-foreground">Admins:</span>
+                                <span className="font-medium text-right">{admins.map(a => a.name).join(', ')}</span>
                             </div>
                         </CardContent>
                     </Card>
@@ -222,7 +222,7 @@ export default function GroupDetailPage() {
                                         </div>
                                     </div>
                                     <div className="flex items-center">
-                                        {member.id === group.adminId ? (
+                                        {group.adminIds.includes(member.id) ? (
                                             <TooltipProvider>
                                                 <Tooltip>
                                                     <TooltipTrigger>
@@ -248,10 +248,9 @@ export default function GroupDetailPage() {
             <AlertDialog open={!!newAdminCandidate} onOpenChange={(open) => !open && setNewAdminCandidate(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Change Group Admin?</AlertDialogTitle>
+                        <AlertDialogTitle>Make Group Admin?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to make <span className="font-semibold">{newAdminCandidate?.name}</span> the new admin?
-                            You will lose your admin privileges for this group. This action cannot be undone.
+                            Are you sure you want to make <span className="font-semibold">{newAdminCandidate?.name}</span> a new admin? They will be able to manage the group settings and members.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

@@ -85,7 +85,7 @@ export const recentTransactions = [
 export const groups: {
   id: string;
   name: string;
-  adminId: string;
+  adminIds: string[];
   members: (typeof users[0])[];
   balance: string;
   deposit: string;
@@ -100,7 +100,7 @@ export const groups: {
     {
         id: 'grp1',
         name: 'RAIN-30',
-        adminId: 'user1',
+        adminIds: ['user1'],
         members: [
             users[0],
             users[1],
@@ -117,7 +117,7 @@ export const groups: {
     {
         id: 'grp2',
         name: 'Summer-15',
-        adminId: 'user4',
+        adminIds: ['user4'],
         members: [
             users[3],
             users[4],
@@ -132,7 +132,7 @@ export const groups: {
     {
         id: 'grp3',
         name: 'WINTER-50',
-        adminId: 'user1',
+        adminIds: ['user1'],
         members: [
             users[0],
             users[1],
