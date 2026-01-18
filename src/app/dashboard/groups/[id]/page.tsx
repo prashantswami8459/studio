@@ -52,20 +52,24 @@ export default function GroupDetailPage() {
     const handleAddInterest = (e: React.FormEvent) => {
         e.preventDefault();
         const rate = parseFloat(interestRate);
-        if (isNaN(rate) || rate <= 0) {
+        if (!group || isNaN(rate) || rate <= 0) {
             toast({ title: "Invalid Rate", description: "Please enter a valid positive interest rate.", variant: 'destructive' });
             return;
         }
 
-        console.log(`Adding ${rate}% interest to all members of ${group.name}`);
         toast({ title: "Success", description: `Interest of ${rate}% has been applied to all members.` });
         
+        const currentBalance = parseFloat(group.balance.replace(/[^0-9.-]+/g, ""));
+        const interestAmount = currentBalance * (rate / 100);
+        const newBalance = currentBalance + interestAmount;
+        const formattedInterestAmount = interestAmount.toLocaleString('en-IN', {maximumFractionDigits: 2});
+
         const newTransaction = {
             id: `gtx${group.transactions.length + 100}`,
             date: new Date().toISOString().split('T')[0],
             description: `Interest Applied (${rate}%)`,
             type: 'interest' as const,
-            amount: `+₹${(parseFloat(group.balance.replace(/[^0-9.-]+/g,"")) * (rate/100)).toFixed(2)}`
+            amount: `+₹${formattedInterestAmount}`
         };
         
         const newSystemMessage = {
@@ -78,11 +82,11 @@ export default function GroupDetailPage() {
 
         const updatedGroup = { 
             ...group, 
+            balance: `₹${newBalance.toLocaleString('en-IN', {maximumFractionDigits: 2})}`,
             transactions: [newTransaction, ...group.transactions],
             messages: [...group.messages, newSystemMessage]
         };
         setGroup(updatedGroup);
-        setInterestRate('');
     };
 
     const handleMakeAdmin = () => {
@@ -159,24 +163,29 @@ export default function GroupDetailPage() {
         const request = group.loanRequests.find(r => r.id === requestId);
         if (!request || request.status !== 'approved') return;
 
+        const currentBalance = parseFloat(group.balance.replace(/[^0-9.-]+/g, ""));
+        const newBalance = currentBalance - request.amount;
+        const formattedAmount = request.amount.toLocaleString('en-IN', {maximumFractionDigits: 2});
+
         const newTransaction = {
             id: `gtx${group.transactions.length + 100}`,
             date: new Date().toISOString().split('T')[0],
             description: `Loan Payout to ${request.memberName}`,
             type: 'withdrawal' as const,
-            amount: `-₹${request.amount.toFixed(2)}`
+            amount: `-₹${formattedAmount}`
         };
 
         const newSystemMessage = {
             id: `msg${Date.now()}`,
             senderId: 'system',
             senderName: 'System',
-            text: `A loan of ₹${request.amount.toFixed(2)} has been paid to ${request.memberName}.`,
+            text: `A loan of ₹${formattedAmount} has been paid to ${request.memberName}.`,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
 
         const updatedGroup = {
             ...group,
+            balance: `₹${newBalance.toLocaleString('en-IN', {maximumFractionDigits: 2})}`,
             loanRequests: group.loanRequests.map(r => r.id === requestId ? { ...r, status: 'paid' as const } : r),
             transactions: [newTransaction, ...group.transactions],
             messages: [...group.messages, newSystemMessage]
@@ -184,7 +193,7 @@ export default function GroupDetailPage() {
 
         setGroup(updatedGroup);
 
-        toast({ title: "Loan Paid", description: `Loan of ₹${request.amount} has been paid to ${request.memberName}.` });
+        toast({ title: "Loan Paid", description: `Loan of ₹${formattedAmount} has been paid to ${request.memberName}.` });
     };
 
     return (
