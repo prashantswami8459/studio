@@ -1,10 +1,16 @@
 import { PlaceHolderImages } from './placeholder-images';
 
-export const currentUser = {
-  name: 'Alex Minh',
-  email: 'alex.minh@example.com',
-  avatar: PlaceHolderImages.find(p => p.id === 'user1')?.imageUrl,
-};
+export const users = [
+  { id: 'user1', name: 'Alex Minh', email: 'alex.minh@example.com', avatar: PlaceHolderImages.find(p => p.id === 'user1')?.imageUrl },
+  { id: 'user2', name: 'Sarah Lee', email: 'sarah.lee@example.com', avatar: PlaceHolderImages.find(p => p.id === 'user2')?.imageUrl },
+  { id: 'user3', name: 'Michael Chen', email: 'michael.chen@example.com', avatar: PlaceHolderImages.find(p => p.id === 'user3')?.imageUrl },
+  { id: 'user4', name: 'Emily Rodriguez', email: 'emily.r@example.com', avatar: PlaceHolderImages.find(p => p.id === 'user4')?.imageUrl },
+  { id: 'user5', name: 'David Kim', email: 'david.kim@example.com', avatar: PlaceHolderImages.find(p => p.id === 'user5')?.imageUrl },
+  { id: 'user6', name: 'Jessica Wang', email: 'jessica.w@example.com', avatar: 'https://picsum.photos/seed/user6/40/40' },
+  { id: 'user7', name: 'Chris Green', email: 'chris.g@example.com', avatar: 'https://picsum.photos/seed/user7/40/40' },
+];
+
+export const currentUser = users[0];
 
 export const dashboardStats = [
   {
@@ -76,29 +82,73 @@ export const recentTransactions = [
   },
 ];
 
-export const groups = [
+export const groups: {
+  id: string;
+  name: string;
+  adminId: string;
+  members: (typeof users[0])[];
+  balance: string;
+  deposit: string;
+  transactions: {
+    id: string;
+    date: string;
+    description: string;
+    type: 'deposit' | 'withdrawal' | 'interest';
+    amount: string;
+  }[];
+}[] = [
     {
         id: 'grp1',
         name: 'RAIN-30',
-        members: 30,
+        adminId: 'user1',
+        members: [
+            users[0],
+            users[1],
+            users[2],
+        ],
         balance: '₹75,000',
         deposit: '₹1,000',
+        transactions: [
+            { id: 'gtx1', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹3,000' },
+            { id: 'gtx2', date: '2024-07-15', description: 'Loan to M. Chen', type: 'withdrawal', amount: '-₹5,000' },
+            { id: 'gtx3', date: '2024-06-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹3,000' },
+        ]
     },
     {
         id: 'grp2',
         name: 'Summer-15',
-        members: 15,
+        adminId: 'user4',
+        members: [
+            users[3],
+            users[4],
+        ],
         balance: '₹30,000',
         deposit: '₹1,000',
+        transactions: [
+             { id: 'gtx4', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹2,000' },
+             { id: 'gtx5', date: '2024-06-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹2,000' },
+        ]
     },
     {
         id: 'grp3',
         name: 'WINTER-50',
-        members: 50,
+        adminId: 'user1',
+        members: [
+            users[0],
+            users[1],
+            users[2],
+            users[3],
+            users[4],
+            users[5],
+            users[6]
+        ],
         balance: '₹1,50,000',
         deposit: '₹1,500',
+        transactions: [
+             { id: 'gtx6', date: '2024-07-01', description: 'Monthly Deposits', type: 'deposit', amount: '+₹10,500' },
+        ]
     }
-]
+];
 
 export const loans = [
     {
